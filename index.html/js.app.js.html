@@ -1,0 +1,145 @@
+// Função para registrar o Service Worker (torna o Painel um PWA)
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js')
+            .then(registration => {
+                console.log('SW registrado com sucesso:', registration.scope);
+            })
+            .catch(error => {
+                console.log('Falha no registro do SW:', error);
+            });
+    });
+}
+
+// Lógica de Navegação (Mudar de Seção)
+document.addEventListener('DOMContentLoaded', () => {
+    const navButtons = document.querySelectorAll('.nav-btn');
+    const contentViews = document.querySelectorAll('.content-view');
+    const formCondutorDiv = document.getElementById('cadastro-condutor-form');
+    const btnShowCadastro = document.getElementById('show-cadastro-condutor');
+    const btnCancelCadastro = document.getElementById('cancelar-condutor');
+
+    // Função para trocar a view
+    function switchView(viewId) {
+        contentViews.forEach(view => {
+            view.classList.add('hidden');
+        });
+        document.getElementById(viewId).classList.remove('hidden');
+
+        navButtons.forEach(btn => {
+            if (btn.getAttribute('data-view') === viewId) {
+                btn.classList.add('active');
+            } else {
+                btn.classList.remove('active');
+            }
+        });
+        
+        // Se for para a dashboard, inicializa o mapa
+        if (viewId === 'dashboard') {
+            initMap('map-dashboard');
+        }
+    }
+
+    // Listener para os botões de navegação
+    navButtons.forEach(button => {
+        button.addEventListener('click', () => {
+            const viewId = button.getAttribute('data-view');
+            switchView(viewId);
+        });
+    });
+
+    // Lógica do botão "Novo Condutor"
+    btnShowCadastro.addEventListener('click', () => {
+        formCondutorDiv.classList.remove('hidden');
+        btnShowCadastro.classList.add('hidden');
+    });
+
+    btnCancelCadastro.addEventListener('click', () => {
+        formCondutorDiv.classList.add('hidden');
+        btnShowCadastro.classList.remove('hidden');
+        document.getElementById('form-condutor').reset();
+    });
+
+    // Lógica de Submissão do Formulário de Condutor
+    document.getElementById('form-condutor').addEventListener('submit', (e) => {
+        e.preventDefault();
+        
+        const novoCondutor = {
+            nome: document.getElementById('nome').value,
+            whatsapp: document.getElementById('whatsapp').value,
+            email: document.getElementById('email').value,
+            cpf: document.getElementById('cpf').value,
+            cnhStatus: document.getElementById('cnh-status').value,
+            modeloMoto: document.getElementById('modelo-moto').value,
+            placa: document.getElementById('placa').value,
+            dataCadastro: new Date().toLocaleDateString('pt-BR')
+        };
+
+        // Chama a função da API para salvar (API.js)
+        salvarCondutor(novoCondutor)
+            .then(response => {
+                alert(`Condutor ${response.nome} cadastrado com sucesso!`);
+                document.getElementById('form-condutor').reset();
+                formCondutorDiv.classList.add('hidden');
+                btnShowCadastro.classList.remove('hidden');
+                carregarCondutores(); // Atualiza a tabela
+            })
+            .catch(error => {
+                console.error('Erro ao cadastrar:', error);
+                alert('Erro ao cadastrar o condutor. Verifique o console.');
+            });
+    });
+
+    // Inicializa a dashboard
+    switchView('dashboard');
+    carregarCondutores(); // Carrega os dados iniciais
+});
+
+// *************** Funções de Relatório e Tabela ***************
+
+// Exemplo de dados (seriam carregados via API.js)
+const dadosExemploCondutores = [
+    { nome: "Valdo Almeida", whatsapp: "93991234567", moto: "Pop 100", placa: "ABC-1234", status: "Ativo" },
+    { nome: "Maria Silva", whatsapp: "93998765432", moto: "Bros 160", placa: "DEF-5678", status: "Pendente" }
+];
+
+function carregarCondutores() {
+    // AQUI: Chame a função da API para buscar dados do Backend
+    // Ex: buscarCondutores().then(dados => { ... });
+    
+    const tabelaBody = document.querySelector('#tabela-condutores tbody');
+    tabelaBody.innerHTML = ''; // Limpa a tabela
+
+    dadosExemploCondutores.forEach(condutor => {
+        const row = tabelaBody.insertRow();
+        row.insertCell().textContent = condutor.nome;
+        row.insertCell().textContent = condutor.whatsapp;
+        row.insertCell().textContent = `${condutor.moto} (${condutor.placa})`;
+        
+        const statusCell = row.insertCell();
+        statusCell.textContent = condutor.status;
+        statusCell.className = condutor.status === 'Ativo' ? 'status-active' : 'status-pending';
+
+        const acoesCell = row.insertCell();
+        const btnDetalhes = document.createElement('button');
+        btnDetalhes.textContent = 'Detalhes';
+        btnDetalhes.className = 'btn-secondary';
+        acoesCell.appendChild(btnDetalhes);
+    });
+    
+    // Atualiza a contagem no Dashboard
+    document.getElementById('condutores-count').textContent = dadosExemploCondutores.length;
+}
+
+// Funções stub para Relatório (requerem dados do Backend)
+function gerarRelatorio() {
+    const periodo = document.getElementById('filtro-periodo').value;
+    alert(`Gerando relatório para o período: ${periodo}. Os dados seriam obtidos do Backend.`);
+    // AQUI: Lógica de chamada API para relatórios e exibição na tabela.
+}
+
+function exportarCSV() {
+    const periodo = document.getElementById('filtro-periodo').value;
+    alert(`Exportando planilha ${periodo} para CSV...`);
+    // AQUI: Lógica para formatar os dados e forçar o download.
+}

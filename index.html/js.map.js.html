@@ -1,0 +1,59 @@
+const CACHE_NAME = 'moto-valdo-admin-v1';
+const urlsToCache = [
+    './',
+    'index.html',
+    'css/style.css',
+    'js/app.js',
+    'js/api.js',
+    'js/map.js',
+    'manifest.json',
+    'https://unpkg.com/leaflet/dist/leaflet.css', // Leaflet CSS
+    'https://unpkg.com/leaflet/dist/leaflet.js'   // Leaflet JS
+    // Adicione todos os arquivos de ícones aqui (assets/icon-...)
+];
+
+// Instalação: Cacheia os arquivos estáticos
+self.addEventListener('install', event => {
+    event.waitUntil(
+        caches.open(CACHE_NAME)
+            .then(cache => {
+                console.log('Cache aberto: Arquivos estáticos cacheados');
+                return cache.addAll(urlsToCache);
+            })
+    );
+});
+
+// Ativação: Limpa caches antigos
+self.addEventListener('activate', event => {
+    const cacheWhitelist = [CACHE_NAME];
+    event.waitUntil(
+        caches.keys().then(cacheNames => {
+            return Promise.all(
+                cacheNames.map(cacheName => {
+                    if (cacheWhitelist.indexOf(cacheName) === -1) {
+                        return caches.delete(cacheName);
+                    }
+                })
+            );
+        })
+    );
+});
+
+// Fetch: Serve arquivos cacheados e busca na rede
+self.addEventListener('fetch', event => {
+    // Tenta usar o cache primeiro para os recursos estáticos
+    event.respondWith(
+        caches.match(event.request)
+            .then(response => {
+                // Retorna do cache se encontrado
+                if (response) {
+                    return response;
+                }
+                // Senão, busca na rede
+                return fetch(event.request);
+            })
+    );
+    
+    // OBS: O Service Worker não deve cachear as requisições da API para o Backend, 
+    // pois os dados de condutores/corridas são dinâmicos.
+});
